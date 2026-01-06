@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>길거리 연애 시뮬레이션</title>
+  <style>
+    body {
+      margin: 0;
+      background: linear-gradient(to bottom, #667eea, #764ba2);
+      color: white;
+      font-family: system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+    .container {
+      max-width: 400px;
+      background: rgba(0,0,0,0.4);
+      padding: 24px;
+      border-radius: 16px;
+      backdrop-filter: blur(8px);
+    }
+    h1 {
+      margin: 0 0 20px;
+      font-size: 2.2rem;
+    }
+    .text {
+      font-size: 1.2rem;
+      line-height: 1.6;
+      margin-bottom: 28px;
+      min-height: 80px;
+    }
+    .choices button {
+      display: block;
+      width: 100%;
+      margin: 12px 0;
+      padding: 14px;
+      font-size: 1.1rem;
+      background: rgba(255,255,255,0.25);
+      border: 1px solid rgba(255,255,255,0.4);
+      border-radius: 12px;
+      color: white;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .choices button:hover {
+      background: rgba(255,255,255,0.4);
+      transform: scale(1.03);
+    }
+    .ending {
+      font-size: 2rem;
+      margin: 40px 0;
+      animation: pop 0.6s;
+    }
+    @keyframes pop {
+      0% { transform: scale(0.5); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .restart {
+      margin-top: 20px;
+      padding: 12px 24px;
+      font-size: 1.1rem;
+      background: #ff6b6b;
+      border: none;
+      border-radius: 12px;
+      color: white;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>길거리 연애 시뮬</h1>
+  <div id="text" class="text"></div>
+  <div id="choices" class="choices"></div>
+  <button id="restart" class="restart" style="display:none;" onclick="startGame()">다시 도전하기</button>
+</div>
+
+<script>
+const scenes = {
+  start: {
+    text: "길을 걷다가…<br>와, 저 사람 진짜 내 이상형이야…!<br>심장이 쿵쾅거린다.<br>어떻게 접근할까?",
+    choices: [
+      { text: "용기 내서 다가가서… '안녕하세요~'", next: "hello" },
+      { text: "길 묻는 척 자연스럽게… '저기요, 여기 어딘가요?'", next: "askway" },
+      { text: "직진! '혹시… 번호 교환 안 할래요?'", next: "direct" },
+      { text: "(망설이다) … 그냥 지나친다", next: "coward" }
+    ]
+  },
+
+  hello: {
+    text: "상대가 살짝 놀라면서도 미소 지으며 대답한다.<br>'안녕하세요~?'<br>분위기가 나쁘지 않다! 다음은?",
+    choices: [
+      { text: "자연스럽게 대화 이어가기 '오늘 날씨 좋죠?'", next: "success" },
+      { text: "바로 본론 '커피 한 잔 어때요?'", next: "coffee" },
+      { text: "어색하게 웃으며 '아… 아무것도 아니에요'", next: "fail" }
+    ]
+  },
+
+  askway: {
+    text: "상대가 친절하게 길 알려주려는데…<br>갑자기 '여기 처음 오셨어요?' 하면서 말을 이어간다.<br>기회다!",
+    choices: [
+      { text: "'네, 길도 잃고… 사람도 잃었어요ㅋㅋ'", next: "success" },
+      { text: "진지하게 길만 듣고 '고맙습니다~' 하고 끝", next: "fail" }
+    ]
+  },
+
+  direct: {
+    text: "상대가 눈을 동그랗게 뜨고…<br>'와… 진짜 직진이시네요?' 하면서 웃는다.<br>(반응이 나쁘진 않음!)",
+    choices: [
+      { text: "웃으며 '진심이에요~'", next: "success" },
+      { text: "당황해서 '농담이에요ㅋㅋ'", next: "fail" }
+    ]
+  },
+
+  coward: {
+    text: "…결국 아무 말도 못 하고 지나쳤다.<br>집에 가는 길이 너무 길게 느껴진다.",
+    ending: true,
+    result: "나는 솔로…"
+  },
+
+  coffee: {
+    text: "상대가 살짝 망설이다가…<br>'음… 오늘은 좀 바빠서… 미안해요~'<br>아쉽지만 매너 좋게 거절당했다.",
+    ending: true,
+    result: "나는 솔로…"
+  },
+
+  fail: {
+    text: "어색한 공기가 흐르고…<br>상대가 슬슬 뒷걸음치기 시작한다.<br>'아… 그럼…'",
+    ending: true,
+    result: "나는 솔로…"
+  },
+
+  success: {
+    text: "상대가 웃으면서 핸드폰을 꺼낸다.<br>'그럼… 번호 주실래요?'\n와… 진짜 성공이야?!",
+    ending: true,
+    result: "드디어 솔로 탈출!"
+  }
+};
+
+let currentScene = "start";
+
+function showScene() {
+  const scene = scenes[currentScene];
+  document.getElementById("text").innerHTML = scene.text;
+
+  const choicesDiv = document.getElementById("choices");
+  choicesDiv.innerHTML = "";
+
+  if (scene.ending) {
+    const endingDiv = document.createElement("div");
+    endingDiv.className = "ending";
+    endingDiv.textContent = scene.result;
+    endingDiv.style.color = scene.result.includes("탈출") ? "#ffd700" : "#a0a0a0";
+    choicesDiv.appendChild(endingDiv);
+
+    document.getElementById("restart").style.display = "block";
+  } else {
+    scene.choices.forEach(choice => {
+      const btn = document.createElement("button");
+      btn.textContent = choice.text;
+      btn.onclick = () => {
+        currentScene = choice.next;
+        showScene();
+      };
+      choicesDiv.appendChild(btn);
+    });
+  }
+}
+
+function startGame() {
+  currentScene = "start";
+  document.getElementById("restart").style.display = "none";
+  showScene();
+}
+
+// 게임 시작
+startGame();
+</script>
+
+</body>
+</html>
